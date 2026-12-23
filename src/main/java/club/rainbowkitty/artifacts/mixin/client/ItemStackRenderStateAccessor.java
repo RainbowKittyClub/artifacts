@@ -1,5 +1,4 @@
-// Serves only ItemModelResolverMixin, which is 26.2-only like this.
-//? if <26.3 {
+//? if <26.3 || >=26.4 {
 package club.rainbowkitty.artifacts.mixin.client;
 
 import org.spongepowered.asm.mixin.Mixin;

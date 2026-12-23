@@ -1,12 +1,21 @@
 package club.rainbowkitty.artifacts.orb;
 
+//? if <26.4
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.serialization.Codec;
+import eu.pb4.polymer.rsm.api.RegistrySyncUtils;
+
+//? if >=26.4 {
+/*import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.arguments.IntegerArgument;
+*///?}
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+//? if >=26.4
+//import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
@@ -41,10 +50,20 @@ final class OrbGameRules {
     // Registers an integer rule under the mod's namespace, listed with the player rules.
     private static GameRule<Integer> registerInteger(String path, int defaultValue, int min,
             int max) {
+        //? if >=26.4 {
+        /*var bounds = MinMaxBounds.Bounds.between(min, max);
+        GameRule<Integer> rule = new GameRule<>(GameRuleCategory.PLAYER, GameRuleType.INT,
+                new IntegerArgument(bounds),
+                (visitor, registered) -> visitor.visitInteger(registered),
+                ExtraCodecs.inRange(Codec.INT, bounds.asRange()),
+                Integer::intValue, defaultValue, FeatureFlags.VANILLA_SET);
+        *///?} else {
         GameRule<Integer> rule = new GameRule<>(GameRuleCategory.PLAYER, GameRuleType.INT,
                 IntegerArgumentType.integer(min, max),
                 (visitor, registered) -> visitor.visitInteger(registered), Codec.INT,
                 value -> value, defaultValue, FeatureFlags.VANILLA_SET);
+        //?}
+        RegistrySyncUtils.setServerEntry(BuiltInRegistries.GAME_RULE, rule);
         return Registry.register(BuiltInRegistries.GAME_RULE,
                 Identifier.fromNamespaceAndPath(Main.MOD_ID, path), rule);
     }

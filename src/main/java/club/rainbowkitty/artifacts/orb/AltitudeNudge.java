@@ -5,17 +5,25 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+//? if <26.4
 import java.util.Optional;
 import java.util.UUID;
 
+//? if <26.4 {
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+//?}
+//? if >=26.4
+//import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
+//? if <26.4 {
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+//?}
 import net.minecraft.util.Mth;
+//? if <26.4
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.AABB;
@@ -23,10 +31,9 @@ import net.minecraft.world.phys.Vec3;
 
 // Keeps a flying holder between the lines the fence leaves unwalled: nudges them down under the
 // ceiling off any ledge, and up to WaterLift's floor over water. The client has no step-down, and
-// steps up only on the ground (Entity.collide), so the server nudges instead: through an explosion
-// packet's knockback, which the client adds to its own velocity, the blast silent and out of
-// sight. A motion packet would overwrite the client's velocity with the server's stale copy, and a
-// relative teleport would stall the server's view of the player until the client acknowledged it.
+// steps up only on the ground (Entity.collide), so the server sends an additive motion packet.
+// An absolute motion packet would overwrite the client's velocity with the server's stale copy,
+// and a relative teleport would stall the server's view until the client acknowledged it.
 // See the plan's S10 to S12.
 final class AltitudeNudge {
     // The fastest nudge, in blocks a tick, which a nudge every tick settles at. Sneaking in flight
@@ -57,6 +64,7 @@ final class AltitudeNudge {
     // A nudge with less than this share of its effect still to come is forgotten.
     private static final double SPENT = 0.01;
 
+    //? if <26.4 {
     // How far below the holder the blast sits: past the client's 32-block particle cull
     // (ClientLevel.doAddParticle), for a particle type that does not override it.
     private static final double BLAST_DEPTH = 64.0;
@@ -64,6 +72,7 @@ final class AltitudeNudge {
     // A sound the client skips outright, with no subtitle (SoundEngine.play).
     private static final Holder<SoundEvent> SILENT =
             BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EMPTY);
+    //?}
 
     // UUID -> the nudges still playing out on a holder's client, while they last or the holder is
     // over the ceiling or under the floor.
@@ -200,17 +209,19 @@ final class AltitudeNudge {
         return new Lines(ceiling, floor, floorHere);
     }
 
-    // Sends the nudge as a blast's knockback, the only part of the packet the client acts on here.
+    // Adds to the client's current velocity, without moving the server-side player.
     private static void send(ServerPlayer player, double push) {
+        //? if >=26.4 {
+        /*player.connection.send(new ClientboundAddEntityMotionPacket(player.getId(),
+                new Vec3(0.0, push, 0.0)));
+        *///?} else {
         Vec3 blast = player.position().subtract(0.0, BLAST_DEPTH, 0.0);
-        // 26.3 added a play-sound flag to the packet.
         player.connection.send(new ClientboundExplodePacket(blast, 0.0F, 0,
-                Optional.of(new Vec3(0.0, push, 0.0)), ParticleTypes.SMOKE, SILENT,
-                //? if >=26.3 {
-                /*WeightedList.of(), false));
-                *///?} else {
-                WeightedList.of()));
-                //?}
+                Optional.of(new Vec3(0.0, push, 0.0)), ParticleTypes.SMOKE, SILENT, WeightedList.of()
+                //? if 26.3
+                //, false
+        ));
+        //?}
     }
 
     // The highest the box top may be, the lowest its bottom may be, and the floor over the

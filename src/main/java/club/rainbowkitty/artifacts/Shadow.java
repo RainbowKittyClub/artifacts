@@ -15,11 +15,9 @@ import club.rainbowkitty.kalic0re.common.enchant.HiddenEquipmentStyle;
 import club.rainbowkitty.kalic0re.common.enchant.HideEquipmentModelEnchantments;
 
 /**
- * A purely cosmetic enchantment for armor, tools and weapons: the item it is on renders
- * invisible while its enchantment glint still shows, through
- * {@link HideEquipmentModelEnchantments} and a client-side mixin on {@code EquipmentLayerRenderer}
- * (see {@code mixin/client/EquipmentLayerRendererMixin}). That mixin only covers the equipped-armor
- * render path; a held tool or weapon still shows its normal model for now.
+ * A cosmetic enchantment for armor, tools and weapons: the item renders invisible while its
+ * enchantment glint still shows, through {@link HideEquipmentModelEnchantments} and client-side
+ * mixins on the worn equipment and item render paths. Inventory icons stay visible.
  *
  * <p>{@link HiddenEquipmentStyle#HIDDEN_GLINT} leaves the wearer's own body intact under the hidden
  * piece; {@link HiddenEquipmentStyle#PHANTOM_GLINT} instead cuts a piece-shaped hole through them.
